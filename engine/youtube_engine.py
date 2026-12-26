@@ -1,4 +1,4 @@
-from pytube import YouTube
+import yt_dlp
 import os
 from youtubesearchpython import VideosSearch
 from engine.conversions import minutes_to_ms
@@ -85,38 +85,25 @@ class YoutubeEngine:
 
     def download_track(self, url, artist, track, directory, sam_configuration=False, total_data=None):
         try:
-            yt = YouTube(url, use_oauth=True, allow_oauth_cache=True)
-            video = yt.streams.filter(only_audio=True).first()
+            os.makedirs(directory, exist_ok=True)
 
-            # download the file
-            out_file = video.download(output_path=directory)
-            base, ext = os.path.splitext(directory + "/" + out_file)
 
-            if sam_configuration:
-                new_file = f"{artist} - {track}.m4a"
-                new_file = new_file.replace("/", "_")
-            else:
-                new_file = "" + track + "_" + artist + '.m4a'
-                new_file = new_file.replace(" ", "_")
-                new_file = new_file.replace("/", "_")
+            URLS = [url]
 
-            os.rename(out_file, directory + "/" + new_file)
+            ydl_opts = {
+                'format': 'bestaudio/best',
+                'cookiefile': os.path.expanduser(
+                    '~/.config/yt-dlp/youtube-cookies.txt',
+                ),
+                'postprocessors': [{
+                    'key': 'FFmpegExtractAudio',
+                    'preferredcodec': 'm4a',
+                }],
+            }
 
-            total_file = f"{directory}/{new_file}"
-
-            scrubber.m4a_to_mp3(total_file)
-
-            total_file_mp3 = f"{total_file[:-4]}.mp3"
-
-            if total_data is None:
-                scrubber.add_metadata(total_file_mp3, artist, track)
-            else:
-                scrubber.add_metadata(total_file_mp3, artist, track, total_data['album'], total_data['track_number'],
-                                      total_data['release_date'])
-                scrubber.add_cover_art(total_file_mp3, total_data['album_art'])
-
-            scrubber.fix_file(total_file_mp3, directory)
-
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                error_code = ydl.download(URLS)
+            
             if self.logging:
                 print("...CONVERTED {}.mp3".format(new_file[:-4]))
 

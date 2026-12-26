@@ -1,7 +1,7 @@
 import subprocess
 import sys
 
-packages = [ "pywebview", "spotipy", "pytube", "youtube-search-python", "eyed3", "pydub"]
+packages = [ "pywebview", "spotipy", "youtube-search-python", "eyed3", "pydub","yt-dlp"]
 
 
 
